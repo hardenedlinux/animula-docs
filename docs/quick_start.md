@@ -1,69 +1,79 @@
-## Getting Started: Build and Run Animula on Linux
+# Getting Started: Build and Run Animula-ng on GNU/Linux
 
 In this tutorial, you'll learn how to:
 
 - Build the **Laco compiler**
-- Write and compile a simple **Scheme program**
-- Run it using the **Animula Virtual Machine**—all on your Ubuntu Linux PC
+- Build **Animula-ng** on GNU/Linux (default `GC=ms` and experimental `GC=obg`)
+- Compile and run an **Animula-Scheme** program on your PC
 
-This is a great way to get hands-on experience with Animula's toolchain before deploying it to embedded hardware.
+Running `animula-ng` on GNU/Linux is the fastest way to develop and verify `.lef` programs before flashing them to the Alonzo board.
 
-## Why Animula on Linux?
-
-Running Animula on Linux is a great way to get started with the toolchain. It allows you to experiment with the Laco compiler and the Animula Virtual Machine without needing to set up an embedded environment right away. Animula Linux is important for CI/CD of Animula project, and It provides a convenient platform for developers to test their code before deploying it to embedded systems.
-
-# Install Laco compiler
-
-## Deps
+## 1. Install Dependencies
 
 ```bash
-sudo apt install guile-3.0-dev guile-3.0 build-essential
+sudo apt install guile-3.0 guile-3.0-dev build-essential autoconf automake libtool gettext texinfo
 ```
 
-## Build Laco compiler
-
-Laco compiler is a Scheme compiler that generates Lightweight Executable Format (LEF) bytecode. It is the first step in the Animula toolchain.
+## 2. Build and Install Laco
 
 ```bash
 git clone https://github.com/hardenedlinux/laco
 cd laco
 ./configure --prefix=/usr
-make -j5
+make -j$(nproc)
 sudo make install
 ```
 
-## Build Animula Virtual Machine for Linux
+Verify installation:
 
 ```bash
-git clone --recursive https://github.com/hardenedlinux/animula-linux
-cd animula-linux
+laco --version
+```
+
+## 3. Build Animula-ng (Host VM)
+
+```bash
+git clone --recursive https://github.com/hardenedlinux/animula-ng
+cd animula-ng
 make
 ```
 
-Now there should be a file called `animula-vm` in the current directory. This is the Animula Virtual Machine for Linux, you may run LEF bytecode on it.
+This builds `build/linux/animula-vm` using the default `mark-sweep` collector (`GC=ms`).
 
+To build with the experimental incremental generational collector (**OBG-NG**):
 
-## Hello World
+```bash
+make GC=obg SUFFIX=-obg build/linux-obg/animula-vm
+```
 
-Any language or toolchains tutorial starts from a simple "Hello, World!" program.
+To run the full test suite (corpus, kernel tier, signatures, `boom-um`, and `OBG-NG`):
+
+```bash
+make test
+```
+
+## 4. Hello World
+
+Save `hello.scm`:
 
 ```scheme
 (display "hello world\n")
 ```
-Let's compile it with Laco compiler:
+
+Compile it to deterministic `.lef` bytecode:
 
 ```bash
 laco hello.scm -o hello.lef
 ```
 
-Now let's run it:
+Run it on `animula-ng`:
 
 ```bash
-./animula-vm hello.lef
+./build/linux/animula-vm hello.lef
 # hello world
 ```
 
-## What's next?
+## What's Next?
 
-Laco compiler implemented R7RS-small Scheme standard, so it's very limited compared to other Scheme implementations. But it is enough for embedded systems.
-There are missing features, it's still a developing project for educational purpose and research, it's not ready for product. You may find some bugs, please report them to us.
+- Read the [Animula-Scheme Language Reference & AI Guide](animula_scheme.md) for supported R7RS-small forms, primitives, and verifier rules.
+- Build and flash Zephyr 4.5.1 firmware for the Alonzo board in [Build for Zephyr RTOS](animula_zephyr.md) and [Alonzo Quick Start](alonzo_quick_start.md).

@@ -1,124 +1,77 @@
-# Compile Animula firmware for ZephyrRTOS
+# Build Animula-ng Firmware for Zephyr RTOS 4.5.1
 
-**NOTE: This is only for advanced developers who wants to develop & debug Animula VM on ZephyrRTOS. You should have a GNU/Linux environment.**
+**NOTE**: This guide is for developers building `animula-ng` firmware and the Alonzo Maker Bootloader from source on GNU/Linux.
 
-Again, if you're new to Animula, or you just want to enjoy functional programming on embedded system, please stop here. We always welcome you back here when you are ready to be a hardcore hacker.
+All embedded code lives in the **`hardenedlinux/animula-ng`** monorepo (branch `feat/vos-zephyr-alonzo` during Stage 1–5 bring-up):
 
-## How to compile Animula firmware for ZephyrRTOS
-
-### Build with Doccker (recommended)
-
-We provide a Docker image for working with the Animula firmware for ZephyrRTOS. However, it's limited to the version of zephyrRTOS we are currently testing. If you want to use higher version of zephyrRTOS, please jump to the next section.
-
-If you're new to Docker, please read [the official installation of Docker](https://docs.docker.com/get-docker/).
-
-First, clone the repository:
-
-```bash
-git clone --recursive https://github.com/hardenedlinux/animula-zephyr.git
+```text
+animula-ng/
+├── core/                                  # Pure C11 VM + verifier + GC
+├── vos/zephyr/                            # Board-independent Zephyr 4.5.1 VOS
+├── bsp/zephyr/boards/animula/animula_alonzo/  # Alonzo HWMv2 board & DTS
+├── bootloader/                            # Maker Bootloader (128 KiB)
+└── firmware/alonzo/                       # Alonzo application (384 KiB)
 ```
 
-You need to pull the docker environment for animula-zephyr:
+Both `bootloader/CMakeLists.txt` and `firmware/alonzo/CMakeLists.txt` automatically register `bsp/zephyr` as `BOARD_ROOT`, so no manual `-DBOARD_ROOT` flag is required.
+
+## 1. Set Up Zephyr 4.5.1 and SDK 1.0.1
 
 ```bash
-docker build -t hardenedlinux/animula-zephyr:latest .
-```
-
-Please be patient since the image is huge.
-```bash
-cd animula-zephyr
-docker run -it --rm \
-                 -v $PWD:/workspace \
-                 -w /workspace \
-                 -u "animula:animula" \
-                 hardenedlinux/animula-zephyr:latest \
-                 bash
-```
-You should see something similar like this:
-
-```bash
-animula@75c89755d8cc:/workspace$
-```
-Now just run make:
-```bash
-make
-```
-
-### Build under GNU/Linux with ZephyrRTOS source
-
-We assume you have a working Debian/Ubuntu GNU/Linux environment.
-
-#### Prepare the environment
-
-```bash
-mkdir zephyrRTOS
-cd zephyrRTOS
-
-# prepare the virtual environment
-sudo apt install python3-venv
+mkdir -p ~/Project/zephyr-rtos
+cd ~/Project/zephyr-rtos
 python3 -m venv .venv
 source .venv/bin/activate
-```
-
-#### Download ZephyrRTOS SDK
-
-You need SDK for cross-compiling toolchains.
-
-```bash
-wget -c https://github.com/zephyrproject-rtos/sdk-ng/releases/download/v0.17.0/zephyr-sdk-0.17.0_linux-x86_64.tar.xz
-tar xvf zephyr-sdk-0.17.0_linux-x86_64.tar.xz
-mv zephyr-sdk-0.17.0 sdk
-```
-
-#### Download ZephyrRTOS source
-
-**west tool** will start to download the zephyrRTOS source code. This may take a while depending on your internet connection.
-
-```bash
 pip install west
-west init zephyr
+
+west init zephyr -m https://github.com/zephyrproject-rtos/zephyr --mr v4.5.1
 west update
-
-# export a Zephyr CMake package. This allows CMake to automatically load boilerplate code required for building Zephyr applications.
 west zephyr-export
-
-# export a Zephyr CMake package. This allows CMake to automatically load boilerplate code required for building Zephyr applications.
 west packages pip --install
 ```
 
-#### Set the environment variables
-
-Put the following lines in your **~/.bashrc** or **~/.profile** file:
+Download and install Zephyr SDK (`1.0.1` tested on `alexon`):
 
 ```bash
+export ZEPHYR_BASE=$HOME/Project/zephyr-rtos/zephyr
 export ZEPHYR_TOOLCHAIN_VARIANT=zephyr
-export ZEPHYR_BASE=/your_project_dir/zephyrRTOS/zephyr
-export ZEPHYR_SDK_INSTALL_DIR=/your_project_dir/zephyrRTOS/sdk
-#export ZEPHYR_TOOLCHAIN_VARIANT=gnuarmemb
-export GNUARMEMB_TOOLCHAIN_PATH=/your_project_dir/zephyrRTOS/sdk/arm-zephyr-eabi/
-export Zephyr_DIR=$ZEPHYR_BASE
+export ZEPHYR_SDK_INSTALL_DIR=$HOME/zephyr-sdk-1.0.1
 ```
 
-Don't forget to source the file:
-```bash
-source ~/.bashrc
-
-## NOTE: you need to activate the virtual environment again
-source .venv/bin/activate
-```
-
-#### Build the firmware
+## 2. Clone `animula-ng`
 
 ```bash
-make
+git clone --recursive https://github.com/hardenedlinux/animula-ng
+cd animula-ng
+git checkout feat/vos-zephyr-alonzo
 ```
 
-## Flash the firmware
+## 3. Build Targets
 
-Please rename the firmware to **firmware.bin**:
+### Maker Bootloader (`0x08000000`, 128 KB slot)
+
 ```bash
-cp build/zephyr/zephyr.bin firmware.bin
+west build -p always -d /tmp/build-alonzo-bootloader -b animula_alonzo bootloader
 ```
-*NOTE: Now you should press ctrl+d to exit the docker environment!*
 
-Please read [bootloader & firmware upgrade guide](alonzo_firmware_upgrade.md) to learn how to flash the firmware.
+Output: `/tmp/build-alonzo-bootloader/zephyr/zephyr.bin` (~47 KB Flash, ~87 KB RAM).
+
+### Animula-ng Firmware (`0x08020000`, 384 KB slot, default `GC=ms`)
+
+```bash
+west build -p always -d /tmp/build-alonzo-ms -b animula_alonzo firmware/alonzo
+```
+
+Output: `/tmp/build-alonzo-ms/zephyr/zephyr.bin` (~92 KB Flash, ~77 KB RAM including 64 KiB static `boom_pool`).
+
+### Animula-ng Firmware with Experimental `OBG-NG` Real-Time GC
+
+```bash
+west build -p always -d /tmp/build-alonzo-obg -b animula_alonzo firmware/alonzo -- -DCONFIG_ANIMULA_GC_OBG=y
+```
+
+Output: `/tmp/build-alonzo-obg/zephyr/zephyr.bin` (~96 KB Flash, ~78 KB RAM).
+
+## 4. Flash to Hardware
+
+Rename the application `zephyr.bin` to `firmware.bin` and copy it to a FAT32 TF card, or flash via USB DFU (`dfu-util`) / SWD as described in the [Bootloader & Firmware Upgrade Guide](alonzo_firmware_upgrade.md).

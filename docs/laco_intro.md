@@ -1,44 +1,47 @@
-# What is Laco compiler?
+# What is the Laco Compiler?
 
-The complete name of Laco compiler is Lambda Combination compiler. We also call it Lambda Compiler for short. This name implies the compiler was related to a bunch of [Lambda calculus](https://en.wikipedia.org/wiki/Lambda_calculus) combinations.
+**Laco** (Lambda Combination compiler) compiles **Animula-Scheme** (an R7RS-small embedded dialect) ahead-of-time into compact, deterministic **LEF** bytecode for **[Animula-ng](animula_intro.md)**.
 
-These Lambda calculus combinations base on [CPS (Continuation Passing Style)](https://en.wikipedia.org/wiki/Continuation-passing_style). There're several notable use cases for CPS, co-routine, exception handling, and the [IR (Intermediate Representation)](https://en.wikipedia.org/wiki/Intermediate_representation) in a compiler architecture. CPS was a well-researched technic for decades, it's widely used for functional programming featured compilers. In Laco, the CPS plays a significant role in optimizations. The compiler optimization in Laco takes advantage of some different CPS transformation algorithms, and they're implemented with Lambda calculus combinations. That's why the compiler is named Laco.
+Its middle-end transforms source programs through **CPS (Continuation-Passing Style)** and LIR optimization passes — performing dead-code elimination, constant folding (with 32-bit integer / 16-bit rational overflow guards), closure conversion, and pattern-match decision-tree compilation — before emitting stack-balanced `.lef` bytecode.
 
-## The architecture of Laco compiler
-
-The architecture of Laco compiler consists of three main parts, the front-end, middle-end and the back-end.
-The different front-end implies different programming language that implemented on Laco. The middle-end is mainly for compiler optimization. The back-end is used for generating Animula specific bytecode that can run on the Animula Virtual Machine running on the embedded system.
-
-**Laco compiler is flexible enough to add different language front-end, except for Scheme, we plan to add Lua and Javascript.**
+## Architecture
 
 <center>
 <img src="../img/laco_arch_intro.png" alt="Laco architecture" width="800" />
 </center>
 
-## How to compile with Laco compiler
+1. **Front-end**: R7RS-small parser, hygienic `syntax-rules` macro expander, and library loader (`(scheme base)`, `(laco match)`, `(srfi 1)`, etc.).
+2. **Middle-end**: CPS conversion, delta reduction, constant propagation, escape analysis, closure conversion/lifting, and LIR lowering.
+3. **Back-end**: SASM optimizer (including pop-slide tail-block merging for `(laco match)` and compile-time kernel-tier primitive validation) and deterministic `.lef` assembler.
 
-It's very simple:
+## Usage & CLI Options
+
 ```bash
-laco [option] filename -o output_name
+laco [options] filename
 ```
-If you don't specify the output filename with **-o** option, then the output file will be named as **filename.lef** automatically.
 
-## What does a CPS look like?
+| Option | Description |
+| --- | --- |
+| `-o, --output=file` | Output path (default: `<input>.lef`). |
+| `-t, --output-type=type` | Inspect an intermediate stage: `ast`, `cps`, `lir`, `opt`, or `sasm`. |
+| `--tier=kernel` | Compile for the `animula-boom` kernel tier (strips `display`/I/O, rejects floats and disallowed primitives at compile time). |
+| `-L, --library-path=dir` | Add an extra R7RS library search directory (repeatable; also honors `LACO_LIBRARY_PATH`). |
+| `-v, --version` | Print Laco version. |
+| `--help` | Show CLI help. |
 
-For example, we have a simple Scheme program named **a.scm**:
+## Inspecting Optimized CPS
+
+Given `a.scm`:
+
 ```scheme
 (define (add x y) (+ x y))
 
 (add 1 2)
 ```
 
-We may output the optmized CPS result with Laco:
-```bash
-laco -t opt a.scm
-```
+Run `laco -t opt a.scm`:
 
-Then we get the output:
-``` scheme
+```scheme
 (module
   (define add
     (lambda (#{#kont-93}# x94 y95)
@@ -46,9 +49,9 @@ Then we get the output:
        (+ (local x94 1) (local y95 2)))))
   ((global add) return 1 2))
 ```
-The option **-t opt** will output the optimized CPS result, it's human readable and it eliminated the useless intermediate code, if you want to see the raw CPS (it's verbose and redundant), then you may try:
-```bash
-laco -t cps a.scm
-```
 
-*Please notice that the output result was beautified for human readability, the actual CPS forms in the internal compiler are complicated and unreadable for non-expertise.*
+Use `-t cps` for raw CPS or `-t sasm` for the final stack-machine assembly.
+
+## Deterministic Output
+
+Laco iterates top-level bindings in sorted symbol-name order, so repeated builds of the same source produce **byte-identical `.lef` files** across runs.

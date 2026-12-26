@@ -249,7 +249,7 @@ Reserved in `core/prim_table.h` (numbering stable; C dispatch wiring in
      fresh lists every tick;
    - Bounded message/line lengths (`<= 256` bytes).
 4. **GC choice**:
-   - Classic non-moving mark-sweep (`GC=ms`, default stable collector).
+   - Classic non-moving mark-sweep (`GC=mas`, default stable collector).
    - Experimental incremental generational **OBG-NG** (`GC=obg`,
      `CONFIG_ANIMULA_GC_OBG=y`) for bounded low-latency pauses.
    - Code written for Animula-Scheme needs zero GC annotations; avoid

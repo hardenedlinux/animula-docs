@@ -56,7 +56,7 @@ west build -p always -d /tmp/build-alonzo-bootloader -b animula_alonzo bootloade
 
 Output: `/tmp/build-alonzo-bootloader/zephyr/zephyr.bin` (~47 KB Flash, ~87 KB RAM).
 
-### Animula-ng Firmware (`0x08020000`, 384 KB slot, default `GC=ms`)
+### Animula-ng Firmware (`0x08020000`, 384 KB slot, default `GC=mas`)
 
 ```bash
 west build -p always -d /tmp/build-alonzo-ms -b animula_alonzo firmware/alonzo

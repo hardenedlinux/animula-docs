@@ -22,7 +22,7 @@ All documentation in this repository is licensed under the [Creative Commons Att
 The current mainline implementation is **[animula-ng](https://github.com/hardenedlinux/animula-ng)** — a pure C11, load-time verified Scheme bytecode virtual machine built with:
 - **Zero libc heap dependency**: runs on a single static `boom_pool` region (64 KiB on Alonzo / STM32F411 with 128 KiB SRAM).
 - **Load-time bytecode verifier**: validates segment bounds, control-flow stack depths, call arities, and tier whitelists before executing a single instruction.
-- **Pluggable GC**: stable non-moving mark-sweep (`GC=ms`) by default, plus experimental incremental generational **OBG-NG** (`GC=obg`) for bounded low-latency pauses.
+- **Pluggable GC**: stable non-moving mark-sweep (`GC=mas`) by default, plus experimental incremental generational **OBG-NG** (`GC=obg`) for bounded low-latency pauses.
 - **Flat, portable VOS layer**: identical `vos/vos.h` API across Linux (`vos/linux/`), Zephyr 4.5.1 (`vos/zephyr/`), Linux kernel active defense (`vos/boom/`), and future targets such as FreeRTOS and seL4.
 - **Formal verification**: Frama-C Eva and CBMC harnesses over our pure C core and parsers (third-party RTOS libraries are intentionally excluded).
 

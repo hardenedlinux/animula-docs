@@ -3,7 +3,7 @@
 In this tutorial, you'll learn how to:
 
 - Build the **Laco compiler**
-- Build **Animula-ng** on GNU/Linux (default `GC=ms` and experimental `GC=obg`)
+- Build **Animula-ng** on GNU/Linux (default `GC=mas` and experimental `GC=obg`)
 - Compile and run an **Animula-Scheme** program on your PC
 
 Running `animula-ng` on GNU/Linux is the fastest way to develop and verify `.lef` programs before flashing them to the Alonzo board.
@@ -38,7 +38,7 @@ cd animula-ng
 make
 ```
 
-This builds `build/linux/animula-vm` using the default `mark-sweep` collector (`GC=ms`).
+This builds `build/linux/animula-vm` using the default `mark-sweep` collector (`GC=mas`).
 
 To build with the experimental incremental generational collector (**OBG-NG**):
 

@@ -61,7 +61,7 @@ hexdump -C my.lef
 - **Load-time verifier (`core/verify.c`)**: decodes every segment linearly, verifies balanced stack depth at every CFG join, checks call arities, computes per-function max stack, and enforces tier whitelists.
 - **Static memory pool (`boom_pool`)**: zero libc `malloc`/`free` on MCU targets; all VM stack, loaded `.lef` buffers, and GC heap fit inside one fixed static buffer (64 KiB on Alonzo).
 - **Two GC backends**:
-  - `GC=ms` (default): classic non-moving mark-sweep collector with fixed mark stack (no recursion).
+  - `GC=mas` (default): classic non-moving mark-sweep collector with fixed mark stack (no recursion).
   - `GC=obg` (experimental): **OBG-NG** incremental generational object-cache collector for bounded low-latency pauses.
 - **Formal verification**: core modules and parsers are continuously checked with **Frama-C Eva** and **CBMC** (zero alarms on our own C code).
 - **Strict coding discipline**: no recursion, no function pointers in `core/`, bounded loops, fixed-width integers, no `errno`, no aborts.
